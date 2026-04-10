@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>份子钱记账 - 礼尚往来</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e74c3c;
+            --primary-light: #fdaba8;
+            --secondary: #f39c12;
+            --green: #27ae60;
+            --dark: #2d3436;
+            --gray: #636e72;
+            --light: #f8f9fa;
+            --card-bg: rgba(255,255,255,0.98);
+            --shadow: 0 8px 32px rgba(0,0,0,0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #e74c3c 0%, #f39c12 50%, #e67e22 100%);
+            min-height: 100vh;
+            padding: 0;
+            padding-bottom: 100px;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            padding: 30px 20px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '💑';
+            position: absolute;
+            right: -20px;
+            top: -20px;
+            font-size: 150px;
+            opacity: 0.15;
+            transform: rotate(15deg);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            position: relative;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.9;
+            position: relative;
+        }
+
+        /* Summary Cards */
+        .summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 16px;
+            margin-top: -30px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .summary-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: var(--gray);
+            margin-bottom: 4px;
+        }
+
+        .summary-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .summary-value.out {
+            color: var(--primary);
+        }
+
+        .summary-value.in {
+            color: var(--green);
+        }
+
+        .summary-count {
+            font-size: 12px;
+            color: var(--gray);
+            margin-top: 4px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: white;
+            margin: 16px;
+            border-radius: 12px;
+            padding: 4px;
+            box-shadow: var(--shadow);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--gray);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        /* Records */
+        .records {
+            padding: 0 16px;
+        }
+
+        .records-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .records-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .record-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .record-card:hover {
+            transform: translateX(4px);
+        }
+
+        .record-info {
+            flex: 1;
+        }
+
+        .record-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .record-relation {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #f1f2f6;
+            color: var(--gray);
+        }
+
+        .record-detail {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .record-amount {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .record-amount.out {
+            color: var(--primary);
+        }
+
+        .record-amount.in {
+            color: var(--green);
+        }
+
+        .record-date {
+            font-size: 11px;
+            color: var(--gray);
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: white;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.8;
+        }
+
+        /* Add Button */
+        .add-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border: none;
+            color: white;
+            font-size: 32px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(231,76,60,0.4);
+            transition: all 0.3s ease;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .add-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 24px 24px 0 0;
+            padding: 24px;
+            transform: translateY(100%);
+            transition: transform 0.3s;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: #f1f2f6;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .amount-input {
+            font-size: 24px !important;
+            font-weight: 600;
+            text-align: center;
+            color: var(--primary);
+        }
+
+        .quick-amounts {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .quick-amount {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 2px solid #e9ecef;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-amount:hover, .quick-amount.selected {
+            border-color: var(--primary);
+            background: #fff5f5;
+            color: var(--primary);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        /* Statistics */
+        .stats-section {
+            padding: 16px;
+            display: none;
+        }
+
+        .stats-section.active {
+            display: block;
+        }
+
+        .stats-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .stats-title {
+            font-size: 14px;
+            color: var(--gray);
+            margin-bottom: 12px;
+        }
+
+        .stats-bar {
+            height: 24px;
+            background: #f1f2f6;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .stats-bar-out {
+            background: var(--primary);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .stats-bar-in {
+            background: var(--green);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .stats-breakdown {
+            margin-top: 16px;
+        }
+
+        .stats-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f2f6;
+        }
+
+        .stats-item:last-child {
+            border-bottom: none;
+        }
+
+        .stats-item-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gray);
+            font-size: 13px;
+        }
+
+        .stats-item-value {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        /* Delete button */
+        .record-delete {
+            margin-left: 12px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            background: #fff5f5;
+            color: var(--primary);
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .record-card:hover .record-delete {
+            opacity: 1;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .record-card {
+            animation: fadeIn 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 份子钱记账</h1>
+            <p>礼尚往来，记录每一份心意</p>
+        </div>
+
+        <div class="summary">
+            <div class="summary-card">
+                <div class="summary-label">我送出的</div>
+                <div class="summary-value out" id="totalOut">¥0</div>
+                <div class="summary-count" id="countOut">0 笔</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">我收到的</div>
+                <div class="summary-value in" id="totalIn">¥0</div>
+                <div class="summary-count" id="countIn">0 笔</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="out" onclick="switchTab('out')">我送出的 💝</div>
+            <div class="tab" data-tab="in" onclick="switchTab('in')">我收到的 🎁</div>
+            <div class="tab" data-tab="stats" onclick="switchTab('stats')">统计 📊</div>
+        </div>
+
+        <div class="records" id="recordsContainer">
+            <!-- Records will be rendered here -->
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <div class="empty-icon">📝</div>
+            <p>还没有记录<br>点击 + 记录第一笔</p>
+        </div>
+
+        <div class="stats-section" id="statsSection">
+            <div class="stats-card">
+                <div class="stats-title">收支对比</div>
+                <div class="stats-bar" id="statsBar"></div>
+                <div class="stats-breakdown" id="statsBreakdown"></div>
+            </div>
+        </div>
+    </div>
+
+    <button class="add-btn" onclick="openModal()">+</button>
+
+    <!-- Add Modal -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">记一笔送出</h2>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+
+            <form id="addForm" onsubmit="submitForm(event)">
+                <input type="hidden" id="recordType" value="out">
+
+                <div class="form-group">
+                    <label class="form-label">对方姓名</label>
+                    <input type="text" class="form-input" id="recordName" placeholder="请输入姓名" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">关系</label>
+                    <select class="form-input form-select" id="recordRelation">
+                        <option value="朋友">朋友</option>
+                        <option value="同事">同事</option>
+                        <option value="亲戚">亲戚</option>
+                        <option value="同学">同学</option>
+                        <option value="邻居">邻居</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">金额（元）</label>
+                    <input type="number" class="form-input amount-input" id="recordAmount" placeholder="0" required>
+                    <div class="quick-amounts">
+                        <button type="button" class="quick-amount" onclick="setAmount(200)">200</button>
+                        <button type="button" class="quick-amount" onclick="setAmount(400)">400</button>
+                        <button type="button" class="quick-amount" onclick="setAmount(500)">500</button>
+                        <button type="button" class="quick-amount" onclick="setAmount(600)">600</button>
+                        <button type="button" class="quick-amount" onclick="setAmount(800)">800</button>
+                        <button type="button" class="quick-amount" onclick="setAmount(1000)">1000</button>
+                        <button type="button" class="quick-amount" onclick="setAmount(2000)">2000</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">举办婚礼日期（选填）</label>
+                    <input type="date" class="form-input" id="recordWeddingDate">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">备注</label>
+                    <input type="text" class="form-input" id="recordNote" placeholder="可选备注信息">
+                </div>
+
+                <button type="submit" class="submit-btn">保存记录</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let records = JSON.parse(localStorage.getItem('red-envelope-records') || '[]');
+        let currentTab = 'out';
+
+        // Quick amount
+        function setAmount(val) {
+            document.getElementById('recordAmount').value = val;
+            document.querySelectorAll('.quick-amount').forEach(btn => {
+                btn.classList.toggle('selected', parseInt(btn.textContent) === val);
+            });
+        }
+
+        // Tab switching
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.toggle('active', t.dataset.tab === tab);
+            });
+
+            document.getElementById('recordsContainer').style.display = tab === 'stats' ? 'none' : 'block';
+            document.getElementById('statsSection').classList.toggle('active', tab === 'stats');
+
+            if (tab !== 'stats') {
+                render();
+            } else {
+                renderStats();
+            }
+        }
+
+        // Render records
+        function render() {
+            const container = document.getElementById('recordsContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            const filtered = records.filter(r => r.type === currentTab);
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            // Sort by date (newest first)
+            const sorted = [...filtered].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            container.innerHTML = sorted.map((record, idx) => {
+                const originalIndex = records.indexOf(record);
+                return `
+                    <div class="record-card" style="animation-delay: ${idx * 0.05}s">
+                        <div class="record-info">
+                            <div class="record-name">
+                                ${record.name}
+                                <span class="record-relation">${record.relation}</span>
+                            </div>
+                            <div class="record-detail">
+                                ${record.weddingDate ? '婚期: ' + formatDate(record.weddingDate) : ''}
+                                ${record.note ? ' • ' + record.note : ''}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="record-amount ${record.type}">
+                                ${record.type === 'out' ? '-' : '+'}¥${record.amount}
+                            </div>
+                            <div class="record-date">${formatDate(record.date)}</div>
+                        </div>
+                        <button class="record-delete" onclick="deleteRecord(${originalIndex})">🗑</button>
+                    </div>
+                `;
+            }).join('');
+
+            // Update summary
+            const outRecords = records.filter(r => r.type === 'out');
+            const inRecords = records.filter(r => r.type === 'in');
+
+            document.getElementById('totalOut').textContent = '¥' + outRecords.reduce((sum, r) => sum + r.amount, 0).toLocaleString();
+            document.getElementById('countOut').textContent = outRecords.length + ' 笔';
+
+            document.getElementById('totalIn').textContent = '¥' + inRecords.reduce((sum, r) => sum + r.amount, 0).toLocaleString();
+            document.getElementById('countIn').textContent = inRecords.length + ' 笔';
+        }
+
+        function renderStats() {
+            const outRecords = records.filter(r => r.type === 'out');
+            const inRecords = records.filter(r => r.type === 'in');
+
+            const totalOut = outRecords.reduce((sum, r) => sum + r.amount, 0);
+            const totalIn = inRecords.reduce((sum, r) => sum + r.amount, 0);
+            const total = totalOut + totalIn;
+
+            // Bar
+            const bar = document.getElementById('statsBar');
+            if (total > 0) {
+                const outPct = Math.round(totalOut / total * 100);
+                bar.innerHTML = `
+                    <div class="stats-bar-out" style="width: ${outPct}%">${outPct}%</div>
+                    <div class="stats-bar-in" style="width: ${100-outPct}%">${100-outPct}%</div>
+                `;
+            } else {
+                bar.innerHTML = '<div style="width:100%;text-align:center;color:#636e72;font-size:12px;line-height:24px">暂无数据</div>';
+            }
+
+            // Breakdown by relation
+            const breakdown = {};
+            outRecords.forEach(r => {
+                breakdown[r.relation] = (breakdown[r.relation] || 0) + r.amount;
+            });
+
+            const breakdownHtml = Object.entries(breakdown)
+                .sort((a, b) => b[1] - a[1])
+                .map(([rel, amount]) => `
+                    <div class="stats-item">
+                        <span class="stats-item-label">送出的 - ${rel}</span>
+                        <span class="stats-item-value">¥${amount.toLocaleString()}</span>
+                    </div>
+                `).join('') || '<div style="text-align:center;color:#636e72;font-size:13px">暂无数据</div>';
+
+            document.getElementById('statsBreakdown').innerHTML = `
+                <div class="stats-item">
+                    <span class="stats-item-label">💝 送出总计</span>
+                    <span class="stats-item-value" style="color:var(--primary)">¥${totalOut.toLocaleString()}</span>
+                </div>
+                <div class="stats-item">
+                    <span class="stats-item-label">🎁 收到总计</span>
+                    <span class="stats-item-value" style="color:var(--green)">¥${totalIn.toLocaleString()}</span>
+                </div>
+                <div class="stats-item">
+                    <span class="stats-item-label">📊 净收支</span>
+                    <span class="stats-item-value" style="color:${totalIn - totalOut >= 0 ? 'var(--green)' : 'var(--primary)'}">${totalIn - totalOut >= 0 ? '+' : ''}¥${(totalIn - totalOut).toLocaleString()}</span>
+                </div>
+                ${breakdownHtml}
+            `;
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+        }
+
+        function openModal() {
+            document.getElementById('modal').classList.add('active');
+            document.getElementById('recordType').value = currentTab === 'stats' ? 'out' : currentTab;
+            document.getElementById('modalTitle').textContent = currentTab === 'in' ? '记一笔收到' : '记一笔送出';
+            document.getElementById('addForm').reset();
+            document.querySelectorAll('.quick-amount').forEach(btn => btn.classList.remove('selected'));
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function submitForm(e) {
+            e.preventDefault();
+
+            const record = {
+                type: document.getElementById('recordType').value,
+                name: document.getElementById('recordName').value,
+                relation: document.getElementById('recordRelation').value,
+                amount: parseInt(document.getElementById('recordAmount').value),
+                weddingDate: document.getElementById('recordWeddingDate').value,
+                note: document.getElementById('recordNote').value,
+                date: new Date().toISOString().split('T')[0]
+            };
+
+            records.push(record);
+            localStorage.setItem('red-envelope-records', JSON.stringify(records));
+            closeModal();
+            render();
+        }
+
+        function deleteRecord(index) {
+            if (confirm('确定删除这条记录吗？')) {
+                records.splice(index, 1);
+                localStorage.setItem('red-envelope-records', JSON.stringify(records));
+                render();
+            }
+        }
+
+        // Close modal on outside click
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // Initial render
+        render();
+    </script>
+</body>
+</html>
